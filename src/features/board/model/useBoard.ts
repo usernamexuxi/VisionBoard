@@ -59,6 +59,8 @@ export function useBoard() {
 
   const photoCount = state.photos.length
   const addFiles = useCallback(async (picked: readonly File[]) => {
+    // 불러오기가 끝나기 전에 넣은 사진은 저장되지 않아 다음에 열 때 사라진다
+    if (status !== 'ready') return
     const files = picked.slice(0, MAX_PHOTOS - photoCount)
     const overflow = picked.length - files.length
     const added: NewPhoto[] = []
@@ -92,7 +94,7 @@ export function useBoard() {
       !isStored && NOT_SAVED,
     ].filter(Boolean)
     if (messages.length > 0) setNotice(messages.join(' '))
-  }, [images, photoCount])
+  }, [images, photoCount, status])
 
   return { state, dispatch, images, status, progress, notice, setNotice, addFiles }
 }

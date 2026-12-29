@@ -22,8 +22,7 @@ export type BoardAction =
   | { type: 'fill' }
   | { type: 'bringToFront'; id: string }
   | { type: 'sendToBack'; id: string }
-  | { type: 'remove'; id: string }
-  | { type: 'clear' }
+  | { type: 'remove'; ids: readonly string[] }
   | { type: 'undo' }
   | { type: 'redo' }
 
@@ -86,9 +85,7 @@ export function boardReducer(state: BoardState, action: BoardAction): BoardState
     case 'sendToBack':
       return reorder(state, action.id, 'back')
     case 'remove':
-      return commit(state, state.photos.filter((photo) => photo.id !== action.id), null)
-    case 'clear':
-      return commit(state, [], null)
+      return commit(state, state.photos.filter((photo) => !action.ids.includes(photo.id)), null)
     case 'undo':
       return undo(state)
     case 'redo':

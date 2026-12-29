@@ -5,6 +5,7 @@ import { useBoard } from '../model/useBoard.ts'
 import styles from './Board.module.css'
 import { BoardCanvas } from './BoardCanvas.tsx'
 import { EmptyBoard } from './EmptyBoard.tsx'
+import { RemoveSheet } from './RemoveSheet.tsx'
 import { SaveSheet } from './SaveSheet.tsx'
 import { Toolbar } from './Toolbar.tsx'
 
@@ -12,6 +13,7 @@ export function BoardPage() {
   const { state, dispatch, images, status, progress, notice, setNotice, addFiles } = useBoard()
   const [isClockVisible, setIsClockVisible] = useState(true)
   const [result, setResult] = useState<Blob | null>(null)
+  const [isRemoving, setIsRemoving] = useState(false)
   const isBusy = status === 'loading' || progress !== null
   useLayoutEffect(() => {
     // 보드 비율은 폰마다 달라 실행 중에만 알 수 있으므로 토큰으로 넘긴다
@@ -59,7 +61,21 @@ export function BoardPage() {
           <button type="button" onClick={() => setNotice(null)}>닫기</button>
         </div>
       )}
-      <Toolbar state={state} dispatch={dispatch} onPick={addFiles} disabled={isBusy} />
+      <Toolbar
+        state={state}
+        dispatch={dispatch}
+        onPick={addFiles}
+        onOpenRemove={() => setIsRemoving(true)}
+        disabled={isBusy}
+      />
+      {isRemoving && (
+        <RemoveSheet
+          photos={state.photos}
+          images={images}
+          onRemove={(ids) => dispatch({ type: 'remove', ids })}
+          onClose={() => setIsRemoving(false)}
+        />
+      )}
       {result && <SaveSheet blob={result} onClose={() => setResult(null)} />}
     </main>
   )

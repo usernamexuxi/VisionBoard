@@ -99,3 +99,10 @@ test('PC와_태블릿은_기본_폰_크기로_만든다', () => {
   assert.deepEqual(pc, wallpaperFor(undefined))
   assert.deepEqual(wallpaperFor({ width: 820, height: 1180, pixelRatio: 2, isTouch: true }), pc)
 })
+
+test('여러_장을_빼면_나머지_배치는_그대로고_한_번에_되돌린다', () => {
+  const start = boardReducer(emptyBoard, { type: 'add', photos: many(10) })
+  const removed = boardReducer(start, { type: 'remove', ids: ['2', '5', '9'] })
+  assert.deepEqual(removed.photos, start.photos.filter(({ id }) => !['2', '5', '9'].includes(id)))
+  assert.deepEqual(boardReducer(removed, { type: 'undo' }).photos, start.photos)
+})
