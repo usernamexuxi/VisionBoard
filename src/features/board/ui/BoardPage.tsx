@@ -25,7 +25,7 @@ export function BoardPage() {
 
   return (
     <main className={styles.page}>
-      <h1 className={styles.hidden}>비전보드 배경화면</h1>
+      <h1 className={styles.hidden}>VisionBoard</h1>
       <div className={styles.topbar}>
         <button type="button" disabled={state.past.length === 0} onClick={() => dispatch({ type: 'undo' })}>되돌리기</button>
         <button type="button" disabled={state.future.length === 0} onClick={() => dispatch({ type: 'redo' })}>다시</button>
