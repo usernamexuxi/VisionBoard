@@ -1,0 +1,30 @@
+:root {
+  color-scheme: dark;
+  --ground: #3b2140;
+  --ground-raised: #553059;
+  --ink: #fdeff5;
+  --ink-soft: #d9bfd3;
+  --accent: #ff9db3;
+  --on-accent: #3b1024;
+  --board: #ffffff;
+  --ghost: #f7dbe4;
+  --board-ink: #3b2140;
+  --touch: 44px;
+  --space-1: 6px;
+  --space-2: 12px;
+  --space-3: 20px;
+  --radius: 12px;
+  --font: 'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--ink);
+  font: 16px/1.5 var(--font);
+  word-break: keep-all;
+}
+button { font: inherit; color: inherit; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }

@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { fillBoard } from '../src/features/board/model/arrange.ts'
+import { boardReducer, emptyBoard } from '../src/features/board/model/boardReducer.ts'
+import { handleAt, handlePosition, movePhoto, pinchPhoto, resizePhoto } from '../src/features/board/model/geometry.ts'
+import { MAX_PHOTOS } from '../src/features/board/model/types.ts'
+import type { Photo } from '../src/features/board/model/types.ts'
+
+const photo: Photo = { id: 'a', aspect: 1, x: 100, y: 200, width: 80, height: 60, rotation: 0.5 }
+const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ≠ ${b}`)
+const many = (count: number) =>
+  Array.from({ length: count }, (_, i) => ({ id: String(i), aspect: [0.75, 1.33, 1][i % 3] ?? 1 }))
+
+test('몇_장을_넣어도_화면_안을_빈틈없이_채운다', () => {
+  for (const count of [1, 2, 3, 7, 31, 80]) {
+    const placed = fillBoard(many(count))
+    assert.equal(placed.length, count)
+    near(Math.min(...placed.map((p) => p.x - p.width / 2)), 0)
+    near(Math.max(...placed.map((p) => p.x + p.width / 2)), 375)
+    near(Math.min(...placed.map((p) => p.y - p.height / 2)), 0)
+    near(Math.max(...placed.map((p) => p.y + p.height / 2)), 812)
+  }
+})
+
+test('모서리를_끌면_비율과_반대쪽_모서리가_유지된다', () => {
+  const resized = resizePhoto(photo, { hx: 1, hy: 1 }, { x: 0, y: 0 }, { x: 40, y: 50 })
+  assert.ok(resized.width > photo.width)
+  near(resized.width / resized.height, photo.width / photo.height)
+  const before = handlePosition(photo, { hx: -1, hy: -1 })
+  const after = handlePosition(resized, { hx: -1, hy: -1 })
+  near(before.x, after.x)
+  near(before.y, after.y)
+})
+
+test('변을_끌면_가로만_바뀐다', () => {
+  const flat = { ...photo, rotation: 0 }
+  const resized = resizePhoto(flat, { hx: 1, hy: 0 }, { x: 0, y: 0 }, { x: 30, y: 99 })
+  near(resized.width, 110)
+  near(resized.height, 60)
+})
+
+test('두_손가락을_벌리면_커지고_뒤집히지_않는다', () => {
+  const flat = { ...photo, rotation: 0 }
+  const grown = pinchPhoto(flat, [{ x: 90, y: 200 }, { x: 110, y: 200 }], [{ x: 80, y: 200 }, { x: 120, y: 200 }])
+  near(grown.width, 160)
+  near(grown.x, 100)
+  const shrunk = pinchPhoto(flat, [{ x: 0, y: 0 }, { x: 100, y: 0 }], [{ x: 0, y: 0 }, { x: 0, y: 0 }])
+  assert.equal(Math.min(shrunk.width, shrunk.height), 24)
+})
+
+test('보드_밖으로_끌어도_다시_잡을_수_있다', () => {
+  const moved = movePhoto(photo, { x: 0, y: 0 }, { x: 9999, y: -9999 })
+  assert.deepEqual([moved.x, moved.y], [375, 0])
+})
+
+test('작은_사진도_가운데를_잡으면_손잡이가_아니라_이동이다', () => {
+  const small = { ...photo, width: 30, height: 30, rotation: 0 }
+  assert.equal(handleAt(small, { x: 100, y: 200 }, 40), undefined)
+  assert.deepEqual(handleAt(small, { x: 116, y: 216 }, 40), { hx: 1, hy: 1 })
+})
+
+test('사진을_더_넣어도_기존_배치는_그대로다', () => {
+  const first = boardReducer(emptyBoard, { type: 'add', photos: many(20) })
+  const second = boardReducer(first, { type: 'add', photos: [{ id: 'new', aspect: 1 }] })
+  assert.deepEqual(second.photos.slice(0, 20), first.photos)
+})
+
+test('손동작_하나는_되돌리기_한_번이다', () => {
+  const start = boardReducer(emptyBoard, { type: 'add', photos: many(3) })
+  const target = start.photos[0]
+  assert.ok(target)
+  let state = boardReducer(start, { type: 'beginChange' })
+  for (const x of [10, 20, 30]) state = boardReducer(state, { type: 'change', photo: { ...target, x } })
+  const undone = boardReducer(state, { type: 'undo' })
+  assert.deepEqual(undone.photos, start.photos)
+  assert.deepEqual(boardReducer(undone, { type: 'redo' }).photos, state.photos)
+})
+
+test('최대_장수를_넘겨_넣으면_넘친_사진은_빠진다', () => {
+  const first = boardReducer(emptyBoard, { type: 'add', photos: many(MAX_PHOTOS - 1) })
+  const extra = ['x', 'y'].map((id) => ({ id, aspect: 1 }))
+  const full = boardReducer(first, { type: 'add', photos: extra })
+  assert.equal(full.photos.length, MAX_PHOTOS)
+  assert.equal(full.photos.at(-1)?.id, 'x')
+})

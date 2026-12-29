@@ -1,0 +1,61 @@
+import { useState } from 'react'
+import { exportPng } from '../model/drawBoard.ts'
+import { useBoard } from '../model/useBoard.ts'
+import styles from './Board.module.css'
+import { BoardCanvas } from './BoardCanvas.tsx'
+import { EmptyBoard } from './EmptyBoard.tsx'
+import { SaveSheet } from './SaveSheet.tsx'
+import { Toolbar } from './Toolbar.tsx'
+
+export function BoardPage() {
+  const { state, dispatch, images, status, progress, notice, setNotice, addFiles } = useBoard()
+  const [isClockVisible, setIsClockVisible] = useState(true)
+  const [result, setResult] = useState<Blob | null>(null)
+  const isBusy = status === 'loading' || progress !== null
+  const isEmpty = state.photos.length === 0
+
+  async function handleFinish() {
+    try {
+      setResult(await exportPng(state.photos, images))
+    } catch (error) {
+      console.error('배경화면 만들기 실패', error)
+      setNotice('배경화면을 만들지 못했어요. 다른 탭을 닫고 다시 눌러 주세요.')
+    }
+  }
+
+  return (
+    <main className={styles.page}>
+      <h1 className={styles.hidden}>비전보드 배경화면</h1>
+      <div className={styles.topbar}>
+        <button type="button" disabled={state.past.length === 0} onClick={() => dispatch({ type: 'undo' })}>되돌리기</button>
+        <button type="button" disabled={state.future.length === 0} onClick={() => dispatch({ type: 'redo' })}>다시</button>
+        <button type="button" aria-pressed={isClockVisible} onClick={() => setIsClockVisible(!isClockVisible)}>시계</button>
+        <button type="button" className={styles.primary} disabled={isEmpty || isBusy} onClick={handleFinish}>완성</button>
+      </div>
+      <div className={styles.stage}>
+        <div className={styles.phone}>
+          <BoardCanvas
+            state={state}
+            dispatch={dispatch}
+            images={images}
+            isClockVisible={isClockVisible && !isEmpty}
+          />
+          {isEmpty && !isBusy && <EmptyBoard onPick={addFiles} disabled={isBusy} />}
+          {isBusy && (
+            <p className={styles.busy} role="status">
+              {progress ? `사진 넣는 중 ${progress.done + 1} / ${progress.total}` : '불러오는 중'}
+            </p>
+          )}
+        </div>
+      </div>
+      {notice && (
+        <div className={styles.notice} role="alert">
+          <span>{notice}</span>
+          <button type="button" onClick={() => setNotice(null)}>닫기</button>
+        </div>
+      )}
+      <Toolbar state={state} dispatch={dispatch} onPick={addFiles} disabled={isBusy} />
+      {result && <SaveSheet blob={result} onClose={() => setResult(null)} />}
+    </main>
+  )
+}
