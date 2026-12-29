@@ -8,10 +8,11 @@ const sampleTiles = fillBoard(SAMPLE_ASPECTS.map((aspect, index) => ({ id: `samp
 
 interface Props {
   onPick: (files: readonly File[]) => void
+  onOpenTemplates: () => void
   disabled: boolean
 }
 
-export function EmptyBoard({ onPick, disabled }: Props) {
+export function EmptyBoard({ onPick, onOpenTemplates, disabled }: Props) {
   return (
     <div className={styles.empty}>
       <svg className={styles.ghosts} viewBox={`0 0 ${BOARD.width} ${BOARD.height}`} aria-hidden="true">
@@ -22,6 +23,7 @@ export function EmptyBoard({ onPick, disabled }: Props) {
       <div className={styles.emptyMessage}>
         <p>이루고 싶은 것들을<br />사진으로 채워 보세요</p>
         <PhotoPicker onPick={onPick} disabled={disabled}>사진 고르기</PhotoPicker>
+        <button type="button" onClick={onOpenTemplates}>양식 고르기</button>
         <small>한꺼번에 골라도 돼요. 최대 {MAX_PHOTOS}장</small>
       </div>
     </div>

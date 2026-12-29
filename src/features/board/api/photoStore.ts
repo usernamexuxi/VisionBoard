@@ -1,4 +1,4 @@
-import type { Photo } from '../model/types.ts'
+import type { BoardContent, Photo } from '../model/types.ts'
 
 const DB_NAME = 'vision-board'
 const IMAGES = 'images'
@@ -6,7 +6,7 @@ const BOARDS = 'boards'
 const CURRENT = 'current'
 
 export interface SavedBoard {
-  photos: Photo[]
+  content: BoardContent
   blobs: Map<string, Blob>
 }
 
@@ -49,9 +49,9 @@ export async function saveImage(id: string, blob: Blob): Promise<void> {
   return finished(transaction)
 }
 
-export async function saveBoard(photos: readonly Photo[]): Promise<void> {
+export async function saveBoard({ photos, templateId }: BoardContent): Promise<void> {
   const transaction = (await database()).transaction(BOARDS, 'readwrite')
-  transaction.objectStore(BOARDS).put(photos, CURRENT)
+  transaction.objectStore(BOARDS).put({ photos, templateId }, CURRENT)
   return finished(transaction)
 }
 
@@ -61,11 +61,15 @@ export async function loadBoard(): Promise<SavedBoard> {
   const done = finished(transaction)
   const images = transaction.objectStore(IMAGES)
   const [saved, ids, values] = await Promise.all([
-    settle<Photo[] | undefined>(transaction.objectStore(BOARDS).get(CURRENT)),
+    settle<BoardContent | Photo[] | undefined>(transaction.objectStore(BOARDS).get(CURRENT)),
     settle(images.getAllKeys()),
     settle<ArrayBuffer[]>(images.getAll()),
   ])
-  const used = new Set(saved?.map((photo) => photo.id))
+  // 템플릿이 생기기 전에는 사진 목록만 저장했다. 그때 만들던 보드도 그대로 열려야 한다
+  const content: BoardContent = Array.isArray(saved)
+    ? { photos: saved, templateId: null }
+    : saved ?? { photos: [], templateId: null }
+  const used = new Set(content.photos.map((photo) => photo.id))
   const blobs = new Map<string, Blob>()
   ids.forEach((key, index) => {
     const id = String(key)
@@ -74,5 +78,5 @@ export async function loadBoard(): Promise<SavedBoard> {
     else images.delete(key)
   })
   await done
-  return { photos: saved?.filter((photo) => blobs.has(photo.id)) ?? [], blobs }
+  return { content: { ...content, photos: content.photos.filter((photo) => blobs.has(photo.id)) }, blobs }
 }

@@ -1,11 +1,14 @@
 import { HANDLES, handlePosition } from './geometry.ts'
 import { WALLPAPER } from './device.ts'
 import { BOARD } from './types.ts'
-import type { Photo, PhotoImages } from './types.ts'
+import type { Photo, PhotoImages, Slot } from './types.ts'
 
 const BOARD_COLOR = '#ffffff'
 /** 시계 위치를 잴 때 기준으로 삼은 화면 높이 */
 const CLOCK_REFERENCE_HEIGHT = 812
+const SLOT_COLOR = '#d6e4ff'
+const SLOT_PLUS_COLOR = '#1f5eff'
+const SLOT_PLUS_SIZE = 9
 const HANDLE_FILL = '#ffffff'
 const HANDLE_LINE = '#1f5eff'
 
@@ -26,14 +29,35 @@ function drawPhoto(ctx: CanvasRenderingContext2D, photo: Photo, image: HTMLImage
   ctx.restore()
 }
 
+function drawEmptySlot(ctx: CanvasRenderingContext2D, { x, y, width, height }: Slot) {
+  ctx.fillStyle = SLOT_COLOR
+  ctx.fillRect(x - width / 2, y - height / 2, width, height)
+  ctx.strokeStyle = SLOT_PLUS_COLOR
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  ctx.moveTo(x - SLOT_PLUS_SIZE, y)
+  ctx.lineTo(x + SLOT_PLUS_SIZE, y)
+  ctx.moveTo(x, y - SLOT_PLUS_SIZE)
+  ctx.lineTo(x, y + SLOT_PLUS_SIZE)
+  ctx.stroke()
+}
+
+interface Scene {
+  photos: readonly Photo[]
+  images: PhotoImages
+  /** 편집 화면에만 넘긴다. 저장 이미지에는 빈칸 표시가 나오면 안 된다. */
+  emptySlots?: readonly Slot[]
+}
+
 /** 편집 화면과 저장 이미지가 같은 함수를 쓴다. 보이는 그대로 저장되게 하기 위해서다. */
 export function drawBoard(
-  ctx: CanvasRenderingContext2D, scale: number, photos: readonly Photo[], images: PhotoImages,
+  ctx: CanvasRenderingContext2D, scale: number, { photos, images, emptySlots = [] }: Scene,
 ) {
   ctx.setTransform(scale, 0, 0, scale, 0, 0)
   ctx.imageSmoothingQuality = 'high'
   ctx.fillStyle = BOARD_COLOR
   ctx.fillRect(0, 0, BOARD.width, BOARD.height)
+  for (const slot of emptySlots) drawEmptySlot(ctx, slot)
   for (const photo of photos) {
     const image = images.get(photo.id)
     if (image) drawPhoto(ctx, photo, image)
@@ -83,7 +107,7 @@ export async function exportPng(photos: readonly Photo[], images: PhotoImages): 
   canvas.height = WALLPAPER.height
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('캔버스를 만들지 못했습니다')
-  drawBoard(ctx, WALLPAPER.width / BOARD.width, photos, images)
+  drawBoard(ctx, WALLPAPER.width / BOARD.width, { photos, images })
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
   if (!blob) throw new Error('PNG 변환에 실패했습니다')
   return blob

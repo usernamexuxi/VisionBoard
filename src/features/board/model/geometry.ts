@@ -1,5 +1,5 @@
 import { BOARD, MAX_PHOTO_SIZE, MIN_PHOTO_SIZE } from './types.ts'
-import type { Handle, Photo, Point } from './types.ts'
+import type { Handle, Photo, Point, Slot } from './types.ts'
 
 const SNAP_ANGLE = (5 * Math.PI) / 180
 
@@ -28,6 +28,10 @@ export function handlePosition(photo: Photo, { hx, hy }: Handle): Point {
 export function containsPoint(photo: Photo, point: Point): boolean {
   const local = toLocal(photo, point)
   return Math.abs(local.x) <= photo.width / 2 && Math.abs(local.y) <= photo.height / 2
+}
+
+export function containsFrame(frame: Slot, point: Point): boolean {
+  return Math.abs(point.x - frame.x) <= frame.width / 2 && Math.abs(point.y - frame.y) <= frame.height / 2
 }
 
 export function topPhotoAt(photos: readonly Photo[], point: Point): Photo | undefined {

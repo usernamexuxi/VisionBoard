@@ -5,6 +5,7 @@ import { boardReducer, emptyBoard } from '../src/features/board/model/boardReduc
 import { isSamePhoto } from '../src/features/board/model/fingerprint.ts'
 import { handleAt, handlePosition, movePhoto, pinchPhoto, resizePhoto } from '../src/features/board/model/geometry.ts'
 import { wallpaperFor } from '../src/features/board/model/device.ts'
+import { TEMPLATES, emptySlots } from '../src/features/board/model/templates.ts'
 import { BOARD, MAX_PHOTOS } from '../src/features/board/model/types.ts'
 import type { Photo } from '../src/features/board/model/types.ts'
 
@@ -120,4 +121,37 @@ test('다시_압축되어_조금_달라진_사진은_같은_사진이다', () =>
 test('일부만_달라진_연속_촬영_사진과_비율이_다른_사진은_다른_사진이다', () => {
   assert.equal(isSamePhoto(print(() => 0), print((i) => (i < 40 ? 60 : 0))), false)
   assert.equal(isSamePhoto(print(() => 0), print(() => 0, 1.33)), false)
+})
+
+test('모든_템플릿은_칸이_겹치지_않고_화면을_채운다', () => {
+  for (const { id, slots } of TEMPLATES) {
+    assert.ok(slots.length <= MAX_PHOTOS)
+    slots.forEach((a, i) => slots.slice(i + 1).forEach((b) => {
+      const isApart = Math.abs(a.x - b.x) >= (a.width + b.width) / 2 || Math.abs(a.y - b.y) >= (a.height + b.height) / 2
+      assert.ok(isApart, `${id} 칸이 겹침`)
+    }))
+    // 칸 사이 틈(3)까지 더한 넓이가 보드와 같으면 빈 구멍이 없다
+    const area = slots.reduce((sum, { width, height }) => sum + (width + 3) * (height + 3), 0)
+    near(area / ((BOARD.width + 3) * (BOARD.height + 3)), 1)
+  }
+})
+
+test('템플릿은_누른_칸부터_채우고_넘친_사진은_칸_없이_놓는다', () => {
+  const chosen = boardReducer(emptyBoard, { type: 'useTemplate', templateId: 'photos-9' })
+  const partly = boardReducer(chosen, { type: 'add', photos: many(2), firstSlot: 8 })
+  assert.deepEqual(partly.photos.map(({ slot }) => slot), [8, 0])
+  const more = Array.from({ length: 8 }, (_, i) => ({ id: `m${i}`, aspect: 1 }))
+  const full = boardReducer(partly, { type: 'add', photos: more })
+  assert.equal(emptySlots(full.templateId, full.photos).length, 0)
+  assert.equal(full.photos.filter(({ slot }) => slot === undefined).length, 1)
+})
+
+test('템플릿에서_뺀_자리는_다시_빈칸이_되고_되돌리면_템플릿도_돌아온다', () => {
+  const start = boardReducer(emptyBoard, { type: 'add', photos: many(9) })
+  const framed = boardReducer(start, { type: 'useTemplate', templateId: 'photos-9' })
+  const removed = boardReducer(framed, { type: 'remove', ids: ['3'] })
+  assert.deepEqual(emptySlots(removed.templateId, removed.photos).map(({ index }) => index), [3])
+  const filled = boardReducer(removed, { type: 'fill' })
+  assert.equal(filled.templateId, null)
+  assert.equal(boardReducer(filled, { type: 'undo' }).templateId, 'photos-9')
 })

@@ -29,6 +29,22 @@ export interface Photo {
   height: number
   /** 라디안 */
   rotation: number
+  /** 템플릿에서 차지한 칸 번호. 자유롭게 놓은 사진에는 없다. */
+  slot?: number
+}
+
+/** 템플릿의 칸 하나. x, y 는 중심이다. */
+export interface Slot {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export interface BoardContent {
+  /** 뒤에서 앞 순서 */
+  photos: readonly Photo[]
+  templateId: string | null
 }
 
 export interface NewPhoto {

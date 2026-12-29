@@ -79,6 +79,7 @@
   text-align: center;
 }
 .emptyMessage .primary { background: var(--ground); color: var(--ink); }
+.emptyMessage button { background: var(--ghost); color: var(--board-ink); }
 .emptyMessage p { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.35; }
 .emptyMessage small { font-size: 13px; }
 .busy {

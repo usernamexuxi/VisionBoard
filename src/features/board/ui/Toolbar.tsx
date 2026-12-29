@@ -9,10 +9,11 @@ interface Props {
   dispatch: Dispatch<BoardAction>
   onPick: (files: readonly File[]) => void
   onOpenRemove: () => void
+  onOpenTemplates: () => void
   disabled: boolean
 }
 
-export function Toolbar({ state, dispatch, onPick, onOpenRemove, disabled }: Props) {
+export function Toolbar({ state, dispatch, onPick, onOpenRemove, onOpenTemplates, disabled }: Props) {
   const { selectedId } = state
   if (selectedId) {
     return (
@@ -29,10 +30,11 @@ export function Toolbar({ state, dispatch, onPick, onOpenRemove, disabled }: Pro
   return (
     <div className={styles.toolbar} role="toolbar" aria-label="보드">
       <PhotoPicker onPick={onPick} disabled={disabled || count >= MAX_PHOTOS}>
-        사진 추가 {count}/{MAX_PHOTOS}
+        추가 {count}/{MAX_PHOTOS}
       </PhotoPicker>
-      <button type="button" disabled={disabled || isEmpty} onClick={onOpenRemove}>사진 빼기</button>
+      <button type="button" disabled={disabled || isEmpty} onClick={onOpenRemove}>빼기</button>
       <button type="button" disabled={isEmpty} onClick={() => dispatch({ type: 'fill' })}>꽉 채우기</button>
+      <button type="button" disabled={disabled} onClick={onOpenTemplates}>양식</button>
     </div>
   )
 }

@@ -20,7 +20,9 @@ interface Gesture {
   tapped: Photo | undefined
 }
 
-export function useBoardGestures(state: BoardState, dispatch: Dispatch<BoardAction>) {
+export function useBoardGestures(
+  state: BoardState, dispatch: Dispatch<BoardAction>, onTapBackground: (point: Point) => void,
+) {
   const latest = useRef(state)
   const pointers = useRef(new Map<number, Point>())
   const gesture = useRef<Gesture | null>(null)
@@ -93,7 +95,9 @@ export function useBoardGestures(state: BoardState, dispatch: Dispatch<BoardActi
     if (remaining) return startDrag(remaining, locate(event).pixel, gesture.current?.hasMoved)
     const ended = gesture.current
     gesture.current = null
-    if (ended && !ended.hasMoved) dispatch({ type: 'select', id: ended.tapped?.id ?? null })
+    if (!ended || ended.hasMoved) return
+    dispatch({ type: 'select', id: ended.tapped?.id ?? null })
+    if (!ended.tapped && event.type === 'pointerup') onTapBackground(ended.origin)
   }
 
   return { onPointerDown, onPointerMove, onPointerUp: onPointerEnd, onPointerCancel: onPointerEnd }

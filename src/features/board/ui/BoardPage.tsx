@@ -1,18 +1,26 @@
-import { useLayoutEffect, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { exportPng } from '../model/drawBoard.ts'
+import { containsFrame } from '../model/geometry.ts'
+import { emptySlots } from '../model/templates.ts'
 import { BOARD } from '../model/types.ts'
+import type { Point } from '../model/types.ts'
 import { useBoard } from '../model/useBoard.ts'
 import styles from './Board.module.css'
 import { BoardCanvas } from './BoardCanvas.tsx'
 import { EmptyBoard } from './EmptyBoard.tsx'
+import { FileInput } from './FileInput.tsx'
 import { RemoveSheet } from './RemoveSheet.tsx'
 import { SaveSheet } from './SaveSheet.tsx'
+import { TemplateSheet } from './TemplateSheet.tsx'
 import { Toolbar } from './Toolbar.tsx'
 
 export function BoardPage() {
   const { state, dispatch, images, status, progress, notice, setNotice, addFiles } = useBoard()
   const [isClockVisible, setIsClockVisible] = useState(true)
   const [result, setResult] = useState<Blob | null>(null)
+  const [isChoosingTemplate, setIsChoosingTemplate] = useState(false)
+  const slotInput = useRef<HTMLInputElement>(null)
+  const tappedSlot = useRef(0)
   const [isRemoving, setIsRemoving] = useState(false)
   const isBusy = status === 'loading' || progress !== null
   useLayoutEffect(() => {
@@ -20,6 +28,14 @@ export function BoardPage() {
     document.documentElement.style.setProperty('--board-ratio', String(BOARD.width / BOARD.height))
   }, [])
   const isEmpty = state.photos.length === 0
+  const isUntouched = isEmpty && !state.templateId
+
+  function handleTapBackground(point: Point) {
+    const slot = emptySlots(state.templateId, state.photos).find((frame) => containsFrame(frame, point))
+    if (!slot) return
+    tappedSlot.current = slot.index
+    slotInput.current?.click()
+  }
 
   async function handleFinish() {
     try {
@@ -45,9 +61,16 @@ export function BoardPage() {
             state={state}
             dispatch={dispatch}
             images={images}
-            isClockVisible={isClockVisible && !isEmpty}
+            isClockVisible={isClockVisible && !isUntouched}
+            onTapBackground={handleTapBackground}
           />
-          {isEmpty && !isBusy && <EmptyBoard onPick={addFiles} disabled={isBusy} />}
+          {isUntouched && !isBusy && (
+            <EmptyBoard
+              onPick={(files) => void addFiles(files)}
+              onOpenTemplates={() => setIsChoosingTemplate(true)}
+              disabled={isBusy}
+            />
+          )}
           {isBusy && (
             <p className={styles.busy} role="status">
               {progress ? `사진 넣는 중 ${progress.done + 1} / ${progress.total}` : '불러오는 중'}
@@ -64,10 +87,25 @@ export function BoardPage() {
       <Toolbar
         state={state}
         dispatch={dispatch}
-        onPick={addFiles}
+        onPick={(files) => void addFiles(files)}
         onOpenRemove={() => setIsRemoving(true)}
+        onOpenTemplates={() => setIsChoosingTemplate(true)}
         disabled={isBusy}
       />
+      <FileInput
+        ref={slotInput}
+        label="누른 칸에 사진 넣기"
+        onPick={(files) => void addFiles(files, tappedSlot.current)}
+        disabled={isBusy}
+      />
+      {isChoosingTemplate && (
+        <TemplateSheet
+          photoCount={state.photos.length}
+          currentId={state.templateId}
+          onChoose={(templateId) => dispatch({ type: 'useTemplate', templateId })}
+          onClose={() => setIsChoosingTemplate(false)}
+        />
+      )}
       {isRemoving && (
         <RemoveSheet
           photos={state.photos}
