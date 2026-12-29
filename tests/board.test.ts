@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fillBoard } from '../src/features/board/model/arrange.ts'
 import { boardReducer, emptyBoard } from '../src/features/board/model/boardReducer.ts'
+import { isSamePhoto } from '../src/features/board/model/fingerprint.ts'
 import { handleAt, handlePosition, movePhoto, pinchPhoto, resizePhoto } from '../src/features/board/model/geometry.ts'
 import { wallpaperFor } from '../src/features/board/model/device.ts'
 import { BOARD, MAX_PHOTOS } from '../src/features/board/model/types.ts'
@@ -105,4 +106,18 @@ test('여러_장을_빼면_나머지_배치는_그대로고_한_번에_되돌린
   const removed = boardReducer(start, { type: 'remove', ids: ['2', '5', '9'] })
   assert.deepEqual(removed.photos, start.photos.filter(({ id }) => !['2', '5', '9'].includes(id)))
   assert.deepEqual(boardReducer(removed, { type: 'undo' }).photos, start.photos)
+})
+
+const print = (change: (index: number) => number, aspect = 0.75) => ({
+  aspect,
+  pixels: Uint8ClampedArray.from({ length: 32 * 32 * 4 }, (_, i) => 100 + change(i)),
+})
+
+test('다시_압축되어_조금_달라진_사진은_같은_사진이다', () => {
+  assert.equal(isSamePhoto(print(() => 0), print((i) => i % 2)), true)
+})
+
+test('일부만_달라진_연속_촬영_사진과_비율이_다른_사진은_다른_사진이다', () => {
+  assert.equal(isSamePhoto(print(() => 0), print((i) => (i < 40 ? 60 : 0))), false)
+  assert.equal(isSamePhoto(print(() => 0), print(() => 0, 1.33)), false)
 })

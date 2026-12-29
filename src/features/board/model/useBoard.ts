@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
-import { decodeImage, shrinkPhoto } from '../api/importPhoto.ts'
+import { decodeImage } from '../api/importPhoto.ts'
 import { loadBoard, saveBoard, saveImage } from '../api/photoStore.ts'
 import { boardReducer, emptyBoard } from './boardReducer.ts'
-import { MAX_PHOTOS } from './types.ts'
-import type { NewPhoto } from './types.ts'
+import { describeSkipped, importPhotos } from './importPhotos.ts'
 
 const SAVE_DELAY_MS = 300
 const NOT_SAVED = '이 브라우저에 저장하지 못했어요. 창을 닫기 전에 배경화면을 저장해 주세요.'
@@ -12,9 +11,6 @@ export interface ImportProgress {
   done: number
   total: number
 }
-
-// crypto.randomUUID 는 HTTPS 전용이라 같은 와이파이의 http 주소에서는 쓸 수 없다
-const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
 
 export function useBoard() {
   const [state, dispatch] = useReducer(boardReducer, emptyBoard)
@@ -57,44 +53,31 @@ export function useBoard() {
     return () => clearTimeout(timer)
   }, [state.photos, status])
 
-  const photoCount = state.photos.length
-  const addFiles = useCallback(async (picked: readonly File[]) => {
+  const addFiles = useCallback(async (files: readonly File[]) => {
     // 불러오기가 끝나기 전에 넣은 사진은 저장되지 않아 다음에 열 때 사라진다
     if (status !== 'ready') return
-    const files = picked.slice(0, MAX_PHOTOS - photoCount)
-    const overflow = picked.length - files.length
-    const added: NewPhoto[] = []
     let isStored = true
     setNotice(null)
-    // 한꺼번에 풀면 메모리가 치솟으므로 한 장씩 처리한다
-    for (const [index, file] of files.entries()) {
-      setProgress({ done: index, total: files.length })
-      try {
-        const blob = await shrinkPhoto(file)
-        const image = await decodeImage(blob)
-        const id = newId()
-        images.set(id, image)
-        added.push({ id, aspect: image.naturalWidth / image.naturalHeight })
-        if (canPersist.current) {
-          await saveImage(id, blob).catch((error: unknown) => {
-            console.error('사진 자동 저장 실패', error)
-            isStored = false
-          })
-        }
-      } catch (error) {
-        console.error('사진을 읽지 못함', error)
-      }
-    }
+    const result = await importPhotos(files, {
+      existing: state.photos.flatMap(({ id }) => images.get(id) ?? []),
+      onProgress: (done) => setProgress({ done, total: files.length }),
+      store: async (id, blob) => {
+        if (!canPersist.current) return
+        await saveImage(id, blob).catch((error: unknown) => {
+          console.error('사진 자동 저장 실패', error)
+          isStored = false
+        })
+      },
+    })
     setProgress(null)
-    if (added.length > 0) dispatch({ type: 'add', photos: added })
-    const failed = files.length - added.length
-    const messages = [
-      overflow > 0 && `최대 ${MAX_PHOTOS}장까지라 ${overflow}장은 넣지 않았어요.`,
-      failed > 0 && `${failed}장은 읽을 수 없는 사진이라 빼고 넣었어요.`,
-      !isStored && NOT_SAVED,
-    ].filter(Boolean)
+    for (const { id, image } of result.added) images.set(id, image)
+    if (result.added.length > 0) {
+      const photos = result.added.map(({ id, image }) => ({ id, aspect: image.naturalWidth / image.naturalHeight }))
+      dispatch({ type: 'add', photos })
+    }
+    const messages = [...describeSkipped(result), ...(isStored ? [] : [NOT_SAVED])]
     if (messages.length > 0) setNotice(messages.join(' '))
-  }, [images, photoCount, status])
+  }, [images, state.photos, status])
 
   return { state, dispatch, images, status, progress, notice, setNotice, addFiles }
 }
