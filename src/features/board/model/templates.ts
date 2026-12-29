@@ -1,17 +1,18 @@
-import { BOARD } from './types.ts'
-import type { Photo, Slot } from './types.ts'
+import { BOARD_WIDTH, boardHeightOf } from './types.ts'
+import type { BoardContent, Slot } from './types.ts'
 
 const GAP = 3
 
 interface Template {
   id: string
-  slots: readonly Slot[]
+  count: number
+  rows: readonly string[]
 }
 
 /** 같은 글자가 이어진 네모가 사진 한 칸이다. 글자가 처음 나오는 순서대로 사진이 채워진다. */
-export function parseSlots(rows: readonly string[]): Slot[] {
-  const columnWidth = (BOARD.width + GAP) / (rows[0]?.length ?? 1)
-  const rowHeight = (BOARD.height + GAP) / rows.length
+export function parseSlots(rows: readonly string[], boardHeight: number): Slot[] {
+  const columnWidth = (BOARD_WIDTH + GAP) / (rows[0]?.length ?? 1)
+  const rowHeight = (boardHeight + GAP) / rows.length
   const letters = [...new Set(rows.join(''))]
   return letters.map((letter) => {
     const top = rows.findIndex((row) => row.includes(letter))
@@ -43,12 +44,13 @@ const LAYOUTS: readonly (readonly string[])[] = [
 ]
 
 export const TEMPLATES: readonly Template[] = LAYOUTS.map((rows) => {
-  const slots = parseSlots(rows)
-  return { id: `photos-${slots.length}`, slots }
+  const count = new Set(rows.join('')).size
+  return { id: `photos-${count}`, count, rows }
 })
 
-export function slotsOf(templateId: string | null): readonly Slot[] {
-  return TEMPLATES.find(({ id }) => id === templateId)?.slots ?? []
+export function slotsOf(templateId: string | null, boardHeight: number): readonly Slot[] {
+  const template = TEMPLATES.find(({ id }) => id === templateId)
+  return template ? parseSlots(template.rows, boardHeight) : []
 }
 
 export interface EmptySlot extends Slot {
@@ -56,9 +58,9 @@ export interface EmptySlot extends Slot {
 }
 
 /** 사진을 칸 밖으로 옮겨도 그 칸은 쓰는 중으로 본다. 사진을 빼야 다시 빈칸이 된다. */
-export function emptySlots(templateId: string | null, photos: readonly Photo[]): EmptySlot[] {
+export function emptySlots({ templateId, photos, size }: BoardContent): EmptySlot[] {
   const used = new Set(photos.map(({ slot }) => slot))
-  return slotsOf(templateId).flatMap((slot, index) => (used.has(index) ? [] : [{ ...slot, index }]))
+  return slotsOf(templateId, boardHeightOf(size)).flatMap((slot, index) => (used.has(index) ? [] : [{ ...slot, index }]))
 }
 
 /** 누른 칸부터 차례로 채우고, 끝까지 가면 앞쪽 빈칸으로 돌아온다. */

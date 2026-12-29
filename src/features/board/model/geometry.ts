@@ -1,4 +1,4 @@
-import { BOARD, MAX_PHOTO_SIZE, MIN_PHOTO_SIZE } from './types.ts'
+import { BOARD_WIDTH, MAX_PHOTO_SIZE, MIN_PHOTO_SIZE } from './types.ts'
 import type { Handle, Photo, Point, Slot } from './types.ts'
 
 const SNAP_ANGLE = (5 * Math.PI) / 180
@@ -56,12 +56,12 @@ export function handleAt(photo: Photo, point: Point, reach: number): Handle | un
 }
 
 /** 중심이 보드 밖으로 나가면 다시 잡을 수 없으므로 중심은 항상 보드 안에 둔다. */
-function keepReachable(photo: Photo): Photo {
-  return { ...photo, x: clamp(photo.x, 0, BOARD.width), y: clamp(photo.y, 0, BOARD.height) }
+function keepReachable(photo: Photo, boardHeight: number): Photo {
+  return { ...photo, x: clamp(photo.x, 0, BOARD_WIDTH), y: clamp(photo.y, 0, boardHeight) }
 }
 
-export function movePhoto(start: Photo, from: Point, to: Point): Photo {
-  return keepReachable({ ...start, x: start.x + to.x - from.x, y: start.y + to.y - from.y })
+export function movePhoto(start: Photo, from: Point, to: Point, boardHeight: number): Photo {
+  return keepReachable({ ...start, x: start.x + to.x - from.x, y: start.y + to.y - from.y }, boardHeight)
 }
 
 function limitScale(photo: Photo, scale: number): number {
@@ -102,7 +102,7 @@ function snapAngle(angle: number): number {
 }
 
 /** 두 손가락 사이의 간격·각도·중점 변화를 크기·회전·위치로 옮긴다. */
-export function pinchPhoto(start: Photo, from: PointPair, to: PointPair): Photo {
+export function pinchPhoto(start: Photo, from: PointPair, to: PointPair, boardHeight: number): Photo {
   const vector = ([a, b]: PointPair) => ({ x: b.x - a.x, y: b.y - a.y })
   const before = vector(from)
   const after = vector(to)
@@ -121,5 +121,5 @@ export function pinchPhoto(start: Photo, from: PointPair, to: PointPair): Photo 
     rotation,
     x: target.x + offset.x * scale,
     y: target.y + offset.y * scale,
-  })
+  }, boardHeight)
 }

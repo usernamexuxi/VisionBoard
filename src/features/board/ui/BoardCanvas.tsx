@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Dispatch } from 'react'
 import type { BoardAction, BoardState } from '../model/boardReducer.ts'
 import { drawBoard, drawClock, drawSelection } from '../model/drawBoard.ts'
-import { BOARD } from '../model/types.ts'
+import { BOARD_WIDTH } from '../model/types.ts'
 import { emptySlots } from '../model/templates.ts'
 import type { PhotoImages, Point } from '../model/types.ts'
 import { useBoardGestures } from '../model/useBoardGestures.ts'
@@ -34,23 +34,20 @@ export function BoardCanvas({ state, dispatch, images, isClockVisible, onTapBack
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx || width === 0) return
     const frame = requestAnimationFrame(() => {
-      const scale = (width * devicePixelRatio) / BOARD.width
-      const pixelWidth = Math.round(BOARD.width * scale)
-      if (canvas.width !== pixelWidth) {
+      const { photos, selectedId, size } = state
+      const pixelWidth = Math.round(width * devicePixelRatio)
+      const pixelHeight = Math.round((pixelWidth * size.height) / size.width)
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
         canvas.width = pixelWidth
-        canvas.height = Math.round(BOARD.height * scale)
+        canvas.height = pixelHeight
       }
-      drawBoard(ctx, scale, {
-        photos: state.photos,
-        images,
-        emptySlots: emptySlots(state.templateId, state.photos),
-      })
-      if (isClockVisible) drawClock(ctx)
-      const selected = state.photos.find((photo) => photo.id === state.selectedId)
-      if (selected) drawSelection(ctx, selected, BOARD.width / width)
+      drawBoard(ctx, pixelWidth / BOARD_WIDTH, { photos, images, size, emptySlots: emptySlots(state) })
+      if (isClockVisible) drawClock(ctx, size)
+      const selected = photos.find((photo) => photo.id === selectedId)
+      if (selected) drawSelection(ctx, selected, BOARD_WIDTH / width)
     })
     return () => cancelAnimationFrame(frame)
-  }, [state.photos, state.templateId, state.selectedId, images, isClockVisible, width])
+  }, [state, images, isClockVisible, width])
 
   return (
     <canvas

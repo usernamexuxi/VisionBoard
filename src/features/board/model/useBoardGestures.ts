@@ -5,7 +5,7 @@ import {
   containsPoint, handleAt, middle, movePhoto, pinchPhoto, resizePhoto, topPhotoAt,
 } from './geometry.ts'
 import type { PointPair } from './geometry.ts'
-import { BOARD } from './types.ts'
+import { BOARD_WIDTH, boardHeightOf } from './types.ts'
 import type { Photo, Point } from './types.ts'
 
 const HANDLE_REACH_PX = 22
@@ -33,7 +33,7 @@ export function useBoardGestures(
 
   const locate = (event: PointerEvent<HTMLCanvasElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
-    const pixel = BOARD.width / box.width
+    const pixel = BOARD_WIDTH / box.width
     return { point: { x: (event.clientX - box.left) * pixel, y: (event.clientY - box.top) * pixel }, pixel }
   }
   const find = (id: string | null) => latest.current.photos.find((photo) => photo.id === id)
@@ -47,7 +47,7 @@ export function useBoardGestures(
     gesture.current = {
       target, origin: point, hasMoved, tapped: handle ? target : tapped,
       transform: (start, [to = point]) =>
-        handle ? resizePhoto(start, handle, point, to) : movePhoto(start, point, to),
+        handle ? resizePhoto(start, handle, point, to) : movePhoto(start, point, to, boardHeightOf(latest.current.size)),
     }
     if (target && target.id !== selected?.id) dispatch({ type: 'select', id: target.id })
   }
@@ -59,7 +59,7 @@ export function useBoardGestures(
     if (target) dispatch({ type: 'select', id: target.id })
     gesture.current = {
       target, origin: from[0], hasMoved: gesture.current?.hasMoved ?? false, tapped: target,
-      transform: (start, [a = from[0], b = from[1]]) => pinchPhoto(start, from, [a, b]),
+      transform: (start, [a = from[0], b = from[1]]) => pinchPhoto(start, from, [a, b], boardHeightOf(latest.current.size)),
     }
   }
 

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
-import { decodeImage } from '../api/importPhoto.ts'
+import { openPhoto } from '../api/importPhoto.ts'
 import { loadBoard, saveBoard, saveImage } from '../api/photoStore.ts'
 import { boardReducer, emptyBoard } from './boardReducer.ts'
+import type { PhotoImage } from './types.ts'
 import { describeSkipped, importPhotos } from './importPhotos.ts'
 
 const SAVE_DELAY_MS = 300
@@ -17,7 +18,7 @@ export function useBoard() {
   const [status, setStatus] = useState<'loading' | 'ready'>('loading')
   const [progress, setProgress] = useState<ImportProgress | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const images = useRef(new Map<string, HTMLImageElement>()).current
+  const images = useRef(new Map<string, PhotoImage>()).current
   const canPersist = useRef(false)
 
   useEffect(() => {
@@ -25,7 +26,7 @@ export function useBoard() {
     async function restore() {
       try {
         const { content, blobs } = await loadBoard()
-        for (const [id, blob] of blobs) images.set(id, await decodeImage(blob))
+        for (const [id, blob] of blobs) images.set(id, await openPhoto(blob))
         if (cancelled) return
         // 불러오기에 실패한 채로 저장하면 이전 작업을 빈 보드로 덮어쓰므로, 성공했을 때만 켠다
         canPersist.current = true
@@ -45,13 +46,13 @@ export function useBoard() {
   useEffect(() => {
     if (status !== 'ready' || !canPersist.current) return
     const timer = setTimeout(() => {
-      saveBoard({ photos: state.photos, templateId: state.templateId }).catch((error: unknown) => {
+      saveBoard({ photos: state.photos, templateId: state.templateId, size: state.size }).catch((error: unknown) => {
         console.error('보드 저장 실패', error)
         setNotice(NOT_SAVED)
       })
     }, SAVE_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [state.photos, state.templateId, status])
+  }, [state.photos, state.templateId, state.size, status])
 
   const addFiles = useCallback(async (files: readonly File[], firstSlot?: number) => {
     // 불러오기가 끝나기 전에 넣은 사진은 저장되지 않아 다음에 열 때 사라진다
@@ -72,7 +73,7 @@ export function useBoard() {
     setProgress(null)
     for (const { id, image } of result.added) images.set(id, image)
     if (result.added.length > 0) {
-      const photos = result.added.map(({ id, image }) => ({ id, aspect: image.naturalWidth / image.naturalHeight }))
+      const photos = result.added.map(({ id, image }) => ({ id, aspect: image.preview.naturalWidth / image.preview.naturalHeight }))
       dispatch({ type: 'add', photos, firstSlot })
     }
     const messages = [...describeSkipped(result), ...(isStored ? [] : [NOT_SAVED])]

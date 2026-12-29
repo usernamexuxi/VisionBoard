@@ -1,10 +1,11 @@
-import { decodeImage, shrinkPhoto } from '../api/importPhoto.ts'
+import { openPhoto, releaseImage, shrinkPhoto } from '../api/importPhoto.ts'
 import { fingerprintOf, isSamePhoto } from './fingerprint.ts'
 import { MAX_PHOTOS } from './types.ts'
+import type { PhotoImage } from './types.ts'
 
 export interface ImportedPhoto {
   id: string
-  image: HTMLImageElement
+  image: PhotoImage
 }
 
 export interface ImportResult {
@@ -16,7 +17,7 @@ export interface ImportResult {
 
 interface ImportOptions {
   /** 지금 보드에 있는 사진. 뺀 사진은 다시 넣을 수 있어야 하므로 포함하지 않는다. */
-  existing: readonly HTMLImageElement[]
+  existing: readonly PhotoImage[]
   store: (id: string, blob: Blob) => Promise<void>
   onProgress: (done: number) => void
 }
@@ -28,7 +29,7 @@ export async function importPhotos(
   files: readonly File[], { existing, store, onProgress }: ImportOptions,
 ): Promise<ImportResult> {
   const result: ImportResult = { added: [], duplicates: 0, overflow: 0, failed: 0 }
-  const known = existing.map(fingerprintOf)
+  const known = existing.map(({ preview }) => fingerprintOf(preview))
   // 한꺼번에 풀면 메모리가 치솟으므로 한 장씩 처리한다
   for (const [index, file] of files.entries()) {
     if (known.length >= MAX_PHOTOS) {
@@ -38,10 +39,10 @@ export async function importPhotos(
     onProgress(index)
     try {
       const blob = await shrinkPhoto(file)
-      const image = await decodeImage(blob)
-      const fingerprint = fingerprintOf(image)
+      const image = await openPhoto(blob)
+      const fingerprint = fingerprintOf(image.preview)
       if (known.some((other) => isSamePhoto(other, fingerprint))) {
-        URL.revokeObjectURL(image.src)
+        releaseImage(image.preview)
         result.duplicates++
         continue
       }

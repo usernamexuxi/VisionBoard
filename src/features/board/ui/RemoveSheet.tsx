@@ -48,7 +48,7 @@ export function RemoveSheet({ photos, images, onRemove, onClose }: Props) {
             aria-label={`사진 ${index + 1}`}
             onClick={() => toggle(id)}
           >
-            <img src={images.get(id)?.src} alt="" />
+            <img src={images.get(id)?.preview.src} alt="" />
           </button>
         ))}
       </div>

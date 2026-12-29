@@ -1,12 +1,13 @@
-import { WALLPAPER } from './device.ts'
-
-const BOARD_WIDTH = 375
-
 /** 보드 안의 모든 좌표 단위. 너비는 어느 폰이든 375 이고, 높이만 폰 화면 비율을 따른다. */
-export const BOARD = {
-  width: BOARD_WIDTH,
-  height: (BOARD_WIDTH * WALLPAPER.height) / WALLPAPER.width,
-} as const
+export const BOARD_WIDTH = 375
+
+/** 저장할 배경화면의 픽셀 크기 */
+export interface WallpaperSize {
+  width: number
+  height: number
+}
+
+export const boardHeightOf = ({ width, height }: WallpaperSize) => (BOARD_WIDTH * height) / width
 
 export const MAX_PHOTOS = 33
 
@@ -45,6 +46,7 @@ export interface BoardContent {
   /** 뒤에서 앞 순서 */
   photos: readonly Photo[]
   templateId: string | null
+  size: WallpaperSize
 }
 
 export interface NewPhoto {
@@ -58,4 +60,11 @@ export interface Handle {
   hy: -1 | 0 | 1
 }
 
-export type PhotoImages = ReadonlyMap<string, HTMLImageElement>
+export interface PhotoImage {
+  /** 저장할 때 쓰는 큰 사진 */
+  blob: Blob
+  /** 편집 화면에 그리는 작은 사진 */
+  preview: HTMLImageElement
+}
+
+export type PhotoImages = ReadonlyMap<string, PhotoImage>

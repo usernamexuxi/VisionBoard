@@ -1,9 +1,20 @@
-import type { BoardContent, Photo } from '../model/types.ts'
+import { DEFAULT_SIZE, sizeOfThisPhone } from '../model/phones.ts'
+import type { BoardContent, Photo, WallpaperSize } from '../model/types.ts'
 
 const DB_NAME = 'vision-board'
 const IMAGES = 'images'
 const BOARDS = 'boards'
 const CURRENT = 'current'
+
+/** 예전에는 사진 목록만, 그다음에는 화면 크기 없이 저장했다. 그때 만들던 보드도 그대로 열려야 한다. */
+type StoredBoard = Photo[] | (Omit<BoardContent, 'size'> & { size?: WallpaperSize })
+
+function upgrade(stored: StoredBoard | undefined): BoardContent {
+  if (!stored) return { photos: [], templateId: null, size: DEFAULT_SIZE }
+  const content = Array.isArray(stored) ? { photos: stored, templateId: null } : stored
+  // 크기를 저장하지 않던 때에는 늘 열어 본 폰의 크기로 만들었다
+  return { size: sizeOfThisPhone() ?? DEFAULT_SIZE, ...content }
+}
 
 export interface SavedBoard {
   content: BoardContent
@@ -49,9 +60,9 @@ export async function saveImage(id: string, blob: Blob): Promise<void> {
   return finished(transaction)
 }
 
-export async function saveBoard({ photos, templateId }: BoardContent): Promise<void> {
+export async function saveBoard({ photos, templateId, size }: BoardContent): Promise<void> {
   const transaction = (await database()).transaction(BOARDS, 'readwrite')
-  transaction.objectStore(BOARDS).put({ photos, templateId }, CURRENT)
+  transaction.objectStore(BOARDS).put({ photos, templateId, size }, CURRENT)
   return finished(transaction)
 }
 
@@ -61,14 +72,11 @@ export async function loadBoard(): Promise<SavedBoard> {
   const done = finished(transaction)
   const images = transaction.objectStore(IMAGES)
   const [saved, ids, values] = await Promise.all([
-    settle<BoardContent | Photo[] | undefined>(transaction.objectStore(BOARDS).get(CURRENT)),
+    settle<StoredBoard | undefined>(transaction.objectStore(BOARDS).get(CURRENT)),
     settle(images.getAllKeys()),
     settle<ArrayBuffer[]>(images.getAll()),
   ])
-  // 템플릿이 생기기 전에는 사진 목록만 저장했다. 그때 만들던 보드도 그대로 열려야 한다
-  const content: BoardContent = Array.isArray(saved)
-    ? { photos: saved, templateId: null }
-    : saved ?? { photos: [], templateId: null }
+  const content = upgrade(saved)
   const used = new Set(content.photos.map((photo) => photo.id))
   const blobs = new Map<string, Blob>()
   ids.forEach((key, index) => {

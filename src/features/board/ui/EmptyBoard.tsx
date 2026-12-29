@@ -1,22 +1,25 @@
 import { fillBoard } from '../model/arrange.ts'
-import { BOARD, MAX_PHOTOS } from '../model/types.ts'
+import { BOARD_WIDTH, MAX_PHOTOS, boardHeightOf } from '../model/types.ts'
+import type { WallpaperSize } from '../model/types.ts'
 import styles from './Board.module.css'
 import { PhotoPicker } from './PhotoPicker.tsx'
 
 const SAMPLE_ASPECTS = [0.75, 1.33, 1, 0.75, 0.75, 1.33, 1.5, 0.8, 1, 0.75, 1.33, 0.75, 1]
-const sampleTiles = fillBoard(SAMPLE_ASPECTS.map((aspect, index) => ({ id: `sample-${index}`, aspect })))
+const samples = SAMPLE_ASPECTS.map((aspect, index) => ({ id: `sample-${index}`, aspect }))
 
 interface Props {
+  size: WallpaperSize
   onPick: (files: readonly File[]) => void
   onOpenTemplates: () => void
   disabled: boolean
 }
 
-export function EmptyBoard({ onPick, onOpenTemplates, disabled }: Props) {
+export function EmptyBoard({ size, onPick, onOpenTemplates, disabled }: Props) {
+  const boardHeight = boardHeightOf(size)
   return (
     <div className={styles.empty}>
-      <svg className={styles.ghosts} viewBox={`0 0 ${BOARD.width} ${BOARD.height}`} aria-hidden="true">
-        {sampleTiles.map(({ id, x, y, width, height }) => (
+      <svg className={styles.ghosts} viewBox={`0 0 ${BOARD_WIDTH} ${boardHeight}`} aria-hidden="true">
+        {fillBoard(samples, boardHeight).map(({ id, x, y, width, height }) => (
           <rect key={id} x={x - width / 2} y={y - height / 2} width={width} height={height} />
         ))}
       </svg>

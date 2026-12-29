@@ -1,7 +1,6 @@
 import { HANDLES, handlePosition } from './geometry.ts'
-import { WALLPAPER } from './device.ts'
-import { BOARD } from './types.ts'
-import type { Photo, PhotoImages, Slot } from './types.ts'
+import { BOARD_WIDTH, boardHeightOf } from './types.ts'
+import type { Photo, PhotoImages, Slot, WallpaperSize } from './types.ts'
 
 const BOARD_COLOR = '#ffffff'
 /** 시계 위치를 잴 때 기준으로 삼은 화면 높이 */
@@ -12,8 +11,11 @@ const SLOT_PLUS_SIZE = 9
 const HANDLE_FILL = '#ffffff'
 const HANDLE_LINE = '#1f5eff'
 
-/** 틀에 꽉 차도록 가운데를 기준으로 잘라 그린다. 틀 모양을 바꿔도 사진이 찌그러지지 않는다. */
-function drawPhoto(ctx: CanvasRenderingContext2D, photo: Photo, image: HTMLImageElement) {
+/**
+ * 틀에 꽉 차도록 가운데를 기준으로 잘라 그린다. 틀 모양을 바꿔도 사진이 찌그러지지 않는다.
+ * 편집 화면과 저장 이미지가 함께 써서, 보이는 그대로 저장된다.
+ */
+export function drawPhoto(ctx: CanvasRenderingContext2D, photo: Photo, image: HTMLImageElement) {
   const { naturalWidth, naturalHeight } = image
   const scale = Math.max(photo.width / naturalWidth, photo.height / naturalHeight)
   const cropWidth = photo.width / scale
@@ -45,22 +47,25 @@ function drawEmptySlot(ctx: CanvasRenderingContext2D, { x, y, width, height }: S
 interface Scene {
   photos: readonly Photo[]
   images: PhotoImages
-  /** 편집 화면에만 넘긴다. 저장 이미지에는 빈칸 표시가 나오면 안 된다. */
-  emptySlots?: readonly Slot[]
+  size: WallpaperSize
+  emptySlots: readonly Slot[]
 }
 
-/** 편집 화면과 저장 이미지가 같은 함수를 쓴다. 보이는 그대로 저장되게 하기 위해서다. */
-export function drawBoard(
-  ctx: CanvasRenderingContext2D, scale: number, { photos, images, emptySlots = [] }: Scene,
-) {
+export function drawBackground(ctx: CanvasRenderingContext2D, scale: number, size: WallpaperSize) {
   ctx.setTransform(scale, 0, 0, scale, 0, 0)
   ctx.imageSmoothingQuality = 'high'
   ctx.fillStyle = BOARD_COLOR
-  ctx.fillRect(0, 0, BOARD.width, BOARD.height)
+  ctx.fillRect(0, 0, BOARD_WIDTH, boardHeightOf(size))
+}
+
+export function drawBoard(
+  ctx: CanvasRenderingContext2D, scale: number, { photos, images, size, emptySlots }: Scene,
+) {
+  drawBackground(ctx, scale, size)
   for (const slot of emptySlots) drawEmptySlot(ctx, slot)
   for (const photo of photos) {
     const image = images.get(photo.id)
-    if (image) drawPhoto(ctx, photo, image)
+    if (image) drawPhoto(ctx, photo, image.preview)
   }
 }
 
@@ -87,28 +92,16 @@ export function drawSelection(ctx: CanvasRenderingContext2D, photo: Photo, pixel
 }
 
 /** 잠금화면 시계의 대략적인 자리. 저장 이미지에는 그리지 않는다. */
-export function drawClock(ctx: CanvasRenderingContext2D) {
-  const ratio = BOARD.height / CLOCK_REFERENCE_HEIGHT
+export function drawClock(ctx: CanvasRenderingContext2D, size: WallpaperSize) {
+  const ratio = boardHeightOf(size) / CLOCK_REFERENCE_HEIGHT
   ctx.save()
   ctx.textAlign = 'center'
   ctx.fillStyle = 'rgba(255,255,255,0.92)'
   ctx.shadowColor = 'rgba(0,0,0,0.55)'
   ctx.shadowBlur = 16
   ctx.font = '500 20px system-ui, sans-serif'
-  ctx.fillText('1월 1일 금요일', BOARD.width / 2, 98 * ratio)
+  ctx.fillText('1월 1일 금요일', BOARD_WIDTH / 2, 98 * ratio)
   ctx.font = '600 88px system-ui, sans-serif'
-  ctx.fillText('9:41', BOARD.width / 2, 180 * ratio)
+  ctx.fillText('9:41', BOARD_WIDTH / 2, 180 * ratio)
   ctx.restore()
-}
-
-export async function exportPng(photos: readonly Photo[], images: PhotoImages): Promise<Blob> {
-  const canvas = document.createElement('canvas')
-  canvas.width = WALLPAPER.width
-  canvas.height = WALLPAPER.height
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('캔버스를 만들지 못했습니다')
-  drawBoard(ctx, WALLPAPER.width / BOARD.width, { photos, images })
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
-  if (!blob) throw new Error('PNG 변환에 실패했습니다')
-  return blob
 }

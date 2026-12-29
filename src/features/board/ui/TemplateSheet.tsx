@@ -1,17 +1,18 @@
 import { useEffect, useRef } from 'react'
-import { TEMPLATES } from '../model/templates.ts'
-import { BOARD } from '../model/types.ts'
+import { TEMPLATES, slotsOf } from '../model/templates.ts'
+import { BOARD_WIDTH } from '../model/types.ts'
 import styles from './Board.module.css'
 import sheet from './TemplateSheet.module.css'
 
 interface Props {
   photoCount: number
+  boardHeight: number
   currentId: string | null
   onChoose: (templateId: string | null) => void
   onClose: () => void
 }
 
-export function TemplateSheet({ photoCount, currentId, onChoose, onClose }: Props) {
+export function TemplateSheet({ photoCount, boardHeight, currentId, onChoose, onClose }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     dialogRef.current?.showModal()
@@ -26,8 +27,8 @@ export function TemplateSheet({ photoCount, currentId, onChoose, onClose }: Prop
     <dialog ref={dialogRef} className={styles.sheet} onClose={onClose} aria-labelledby="template-title">
       <h2 id="template-title">비전보드 양식</h2>
       <div className={sheet.grid}>
-        {TEMPLATES.map(({ id, slots }) => {
-          const extra = photoCount - slots.length
+        {TEMPLATES.map(({ id, count }) => {
+          const extra = photoCount - count
           return (
             <button
               key={id}
@@ -37,12 +38,12 @@ export function TemplateSheet({ photoCount, currentId, onChoose, onClose }: Prop
               disabled={extra > 0}
               onClick={() => choose(id)}
             >
-              <svg viewBox={`0 0 ${BOARD.width} ${BOARD.height}`} aria-hidden="true">
-                {slots.map(({ x, y, width, height }) => (
+              <svg viewBox={`0 0 ${BOARD_WIDTH} ${boardHeight}`} aria-hidden="true">
+                {slotsOf(id, boardHeight).map(({ x, y, width, height }) => (
                   <rect key={`${x}-${y}`} x={x - width / 2} y={y - height / 2} width={width} height={height} />
                 ))}
               </svg>
-              <span>{slots.length}장</span>
+              <span>{count}장</span>
               {extra > 0 && <small>{extra}장 빼면 가능</small>}
             </button>
           )
