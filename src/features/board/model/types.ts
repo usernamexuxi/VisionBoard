@@ -1,8 +1,12 @@
-/** 보드 안의 모든 좌표 단위. 아이폰 13 미니의 논리 화면(375×812pt)과 1:1 이다. */
-export const BOARD = { width: 375, height: 812 } as const
+import { WALLPAPER } from './device.ts'
 
-/** 논리 화면 × 3배율 = 1125×2436 으로 내보낸다. */
-export const EXPORT_SCALE = 3
+const BOARD_WIDTH = 375
+
+/** 보드 안의 모든 좌표 단위. 너비는 어느 폰이든 375 이고, 높이만 폰 화면 비율을 따른다. */
+export const BOARD = {
+  width: BOARD_WIDTH,
+  height: (BOARD_WIDTH * WALLPAPER.height) / WALLPAPER.width,
+} as const
 
 export const MAX_PHOTOS = 33
 

@@ -1,10 +1,13 @@
 import { HANDLES, handlePosition } from './geometry.ts'
-import { BOARD, EXPORT_SCALE } from './types.ts'
+import { WALLPAPER } from './device.ts'
+import { BOARD } from './types.ts'
 import type { Photo, PhotoImages } from './types.ts'
 
 const BOARD_COLOR = '#ffffff'
+/** 시계 위치를 잴 때 기준으로 삼은 화면 높이 */
+const CLOCK_REFERENCE_HEIGHT = 812
 const HANDLE_FILL = '#ffffff'
-const HANDLE_LINE = '#e0366a'
+const HANDLE_LINE = '#1f5eff'
 
 /** 틀에 꽉 차도록 가운데를 기준으로 잘라 그린다. 틀 모양을 바꿔도 사진이 찌그러지지 않는다. */
 function drawPhoto(ctx: CanvasRenderingContext2D, photo: Photo, image: HTMLImageElement) {
@@ -61,25 +64,26 @@ export function drawSelection(ctx: CanvasRenderingContext2D, photo: Photo, pixel
 
 /** 잠금화면 시계의 대략적인 자리. 저장 이미지에는 그리지 않는다. */
 export function drawClock(ctx: CanvasRenderingContext2D) {
+  const ratio = BOARD.height / CLOCK_REFERENCE_HEIGHT
   ctx.save()
   ctx.textAlign = 'center'
   ctx.fillStyle = 'rgba(255,255,255,0.92)'
   ctx.shadowColor = 'rgba(0,0,0,0.55)'
   ctx.shadowBlur = 16
   ctx.font = '500 20px system-ui, sans-serif'
-  ctx.fillText('1월 1일 금요일', BOARD.width / 2, 98)
+  ctx.fillText('1월 1일 금요일', BOARD.width / 2, 98 * ratio)
   ctx.font = '600 88px system-ui, sans-serif'
-  ctx.fillText('9:41', BOARD.width / 2, 180)
+  ctx.fillText('9:41', BOARD.width / 2, 180 * ratio)
   ctx.restore()
 }
 
 export async function exportPng(photos: readonly Photo[], images: PhotoImages): Promise<Blob> {
   const canvas = document.createElement('canvas')
-  canvas.width = BOARD.width * EXPORT_SCALE
-  canvas.height = BOARD.height * EXPORT_SCALE
+  canvas.width = WALLPAPER.width
+  canvas.height = WALLPAPER.height
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('캔버스를 만들지 못했습니다')
-  drawBoard(ctx, EXPORT_SCALE, photos, images)
+  drawBoard(ctx, WALLPAPER.width / BOARD.width, photos, images)
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
   if (!blob) throw new Error('PNG 변환에 실패했습니다')
   return blob

@@ -1,14 +1,14 @@
 :root {
   color-scheme: dark;
-  --ground: #3b2140;
-  --ground-raised: #553059;
-  --ink: #fdeff5;
-  --ink-soft: #d9bfd3;
-  --accent: #ff9db3;
-  --on-accent: #3b1024;
+  --ground: #1f5eff;
+  --ground-raised: #1445c4;
+  --ink: #ffffff;
+  --accent: #ffffff;
+  --on-accent: #1445c4;
   --board: #ffffff;
-  --ghost: #f7dbe4;
-  --board-ink: #3b2140;
+  --ghost: #d6e4ff;
+  --board-ink: #0b2a6b;
+  --backdrop: rgb(5 20 66 / 0.7);
   --touch: 44px;
   --space-1: 6px;
   --space-2: 12px;

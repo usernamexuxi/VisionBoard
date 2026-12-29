@@ -1,16 +1,9 @@
-export const FILE_NAME = 'vision-board.png'
+const FILE_NAME = 'VisionBoard.png'
 
-interface ClaudeDownloads {
-  save(file: { filename: string; data: Blob }): Promise<unknown>
+export interface SaveTarget {
+  save: (blob: Blob) => Promise<void>
+  hint: string
 }
-
-declare global {
-  interface Window {
-    claude?: { use(name: 'downloads'): Promise<ClaudeDownloads | null> }
-  }
-}
-
-export type SaveImage = (blob: Blob) => Promise<void>
 
 const toFile = (blob: Blob) => new File([blob], FILE_NAME, { type: 'image/png' })
 
@@ -32,13 +25,11 @@ async function downloadImage(blob: Blob): Promise<void> {
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
 }
 
-/** 이 환경에서 쓸 수 있는 저장 방법. 없으면 null 이고, 화면은 길게 눌러 저장하도록 안내한다. */
-export async function findSaveTarget(blob: Blob): Promise<SaveImage | null> {
-  if (window.claude) {
-    const downloads = await window.claude.use('downloads')
-    return downloads && (async (data) => void (await downloads.save({ filename: FILE_NAME, data })))
+export function findSaveTarget(blob: Blob): SaveTarget {
+  const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent)
+  // iOS 에서 파일로 내려받으면 사진 앱이 아니라 파일 앱에 들어가 배경화면으로 고르기 어렵다
+  if (isIos && navigator.canShare?.({ files: [toFile(blob)] })) {
+    return { save: shareImage, hint: '다운로드를 누른 뒤 ‘이미지 저장’을 고르면 사진 앱에 들어가요.' }
   }
-  // 공유는 HTTPS 에서만 있다. 같은 와이파이의 http 주소로 열면 이 갈래를 타지 않는다
-  if (navigator.canShare?.({ files: [toFile(blob)] })) return shareImage
-  return matchMedia('(pointer: fine)').matches ? downloadImage : null
+  return { save: downloadImage, hint: '다운로드가 안 되면 이미지를 길게 눌러 저장해 주세요.' }
 }

@@ -3,7 +3,8 @@ import { test } from 'node:test'
 import { fillBoard } from '../src/features/board/model/arrange.ts'
 import { boardReducer, emptyBoard } from '../src/features/board/model/boardReducer.ts'
 import { handleAt, handlePosition, movePhoto, pinchPhoto, resizePhoto } from '../src/features/board/model/geometry.ts'
-import { MAX_PHOTOS } from '../src/features/board/model/types.ts'
+import { wallpaperFor } from '../src/features/board/model/device.ts'
+import { BOARD, MAX_PHOTOS } from '../src/features/board/model/types.ts'
 import type { Photo } from '../src/features/board/model/types.ts'
 
 const photo: Photo = { id: 'a', aspect: 1, x: 100, y: 200, width: 80, height: 60, rotation: 0.5 }
@@ -18,7 +19,7 @@ test('몇_장을_넣어도_화면_안을_빈틈없이_채운다', () => {
     near(Math.min(...placed.map((p) => p.x - p.width / 2)), 0)
     near(Math.max(...placed.map((p) => p.x + p.width / 2)), 375)
     near(Math.min(...placed.map((p) => p.y - p.height / 2)), 0)
-    near(Math.max(...placed.map((p) => p.y + p.height / 2)), 812)
+    near(Math.max(...placed.map((p) => p.y + p.height / 2)), BOARD.height)
   }
 })
 
@@ -82,4 +83,19 @@ test('최대_장수를_넘겨_넣으면_넘친_사진은_빠진다', () => {
   const full = boardReducer(first, { type: 'add', photos: extra })
   assert.equal(full.photos.length, MAX_PHOTOS)
   assert.equal(full.photos.at(-1)?.id, 'x')
+})
+
+test('폰마다_자기_화면_픽셀_크기로_만든다', () => {
+  const phone = (width: number, height: number, pixelRatio: number) =>
+    wallpaperFor({ width, height, pixelRatio, isTouch: true })
+  assert.deepEqual(phone(375, 812, 3), { width: 1125, height: 2436 })
+  assert.deepEqual(phone(440, 956, 3), { width: 1320, height: 2868 })
+  assert.deepEqual(phone(360, 780, 3), { width: 1080, height: 2340 })
+  assert.deepEqual(phone(780, 360, 3), phone(360, 780, 3))
+})
+
+test('PC와_태블릿은_기본_폰_크기로_만든다', () => {
+  const pc = wallpaperFor({ width: 1920, height: 1080, pixelRatio: 1, isTouch: false })
+  assert.deepEqual(pc, wallpaperFor(undefined))
+  assert.deepEqual(wallpaperFor({ width: 820, height: 1180, pixelRatio: 2, isTouch: true }), pc)
 })

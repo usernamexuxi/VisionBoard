@@ -58,8 +58,8 @@
 }
 .phone {
   position: relative;
-  width: min(100cqw, 100cqh * 375 / 812);
-  aspect-ratio: 375 / 812;
+  width: min(100cqw, 100cqh * var(--board-ratio));
+  aspect-ratio: var(--board-ratio);
   overflow: hidden;
   border-radius: 20px;
   background: var(--board);
@@ -78,6 +78,7 @@
   color: var(--board-ink);
   text-align: center;
 }
+.emptyMessage .primary { background: var(--ground); color: var(--ink); }
 .emptyMessage p { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.35; }
 .emptyMessage small { font-size: 13px; }
 .busy {
@@ -113,8 +114,12 @@
   user-select: auto;
   -webkit-user-select: auto;
 }
-.sheet::backdrop { background: rgb(20 8 24 / 0.75); }
+.sheet::backdrop { background: var(--backdrop); }
 .sheet h2 { margin: 0 0 var(--space-2); font-size: 20px; }
 .sheet p { margin: var(--space-2) 0; font-size: 15px; }
 .result { display: block; height: min(52dvh, 480px); margin: 0 auto; border-radius: 14px; -webkit-touch-callout: default; }
+@media (max-width: 374px) {
+  .toolbar { padding: var(--space-1); gap: 0; }
+  .toolbar button, .toolbar .primary { padding: 0 9px; font-size: 15px; }
+}
 .sheetActions { display: flex; justify-content: center; gap: var(--space-2); }

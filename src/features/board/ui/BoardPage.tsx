@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { exportPng } from '../model/drawBoard.ts'
+import { BOARD } from '../model/types.ts'
 import { useBoard } from '../model/useBoard.ts'
 import styles from './Board.module.css'
 import { BoardCanvas } from './BoardCanvas.tsx'
@@ -12,6 +13,10 @@ export function BoardPage() {
   const [isClockVisible, setIsClockVisible] = useState(true)
   const [result, setResult] = useState<Blob | null>(null)
   const isBusy = status === 'loading' || progress !== null
+  useLayoutEffect(() => {
+    // 보드 비율은 폰마다 달라 실행 중에만 알 수 있으므로 토큰으로 넘긴다
+    document.documentElement.style.setProperty('--board-ratio', String(BOARD.width / BOARD.height))
+  }, [])
   const isEmpty = state.photos.length === 0
 
   async function handleFinish() {
